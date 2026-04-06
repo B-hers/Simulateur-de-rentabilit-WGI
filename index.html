@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WGI · Simulateur Tiers-Investissement PV</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --gd:#0d2b1a;--gp:#1e5c35;--gm:#2a7a47;--gl:#3da65e;--gpa:#e8f5ed;
+  --gold:#e8a820;--goldl:#f5c85a;--goldp:#fdf5e0;
+  --w:#fff;--g50:#f9fafb;--g100:#f3f4f6;--g200:#e5e7eb;
+  --g300:#d1d5db;--g500:#6b7280;--g700:#374151;--g900:#111827;
+  --red:#dc2626;--blue:#2563eb;--orange:#f97316;
+  --rad:12px;--rads:8px;--sh:0 4px 24px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--g50);color:var(--g900);min-height:100vh}
+
+/* HEADER */
+header{background:linear-gradient(135deg,var(--gd),#163825 40%,var(--gp));color:#fff;position:relative;overflow:hidden}
+header::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23fff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
+.hi{position:relative;max-width:1280px;margin:0 auto;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.lb{display:flex;align-items:center;gap:12px}
+.li{width:40px;height:40px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 12px rgba(232,168,32,.4)}
+.lt h1{font-size:1.15rem;font-weight:700;letter-spacing:-.02em}
+.lt p{font-size:.7rem;color:rgba(255,255,255,.55);margin-top:1px}
+.hbadge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 12px;font-size:.68rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+
+/* LAYOUT */
+main{max-width:1280px;margin:0 auto;padding:22px 28px;display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+@media(max-width:940px){main{grid-template-columns:1fr;padding:12px}}
+
+/* CARDS */
+.card{background:var(--w);border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;margin-bottom:14px}
+.card:last-child{margin-bottom:0}
+.ch{padding:12px 16px 10px;border-bottom:1px solid var(--g100);display:flex;align-items:center;gap:8px}
+.ch .ico{width:26px;height:26px;background:var(--gpa);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ch h2{font-size:.85rem;font-weight:600}
+.cb{padding:14px 16px}
+
+/* SELECTORS */
+.sg{display:flex;gap:5px;flex-wrap:wrap}
+.sb{flex:1;min-width:68px;padding:6px 8px;border-radius:7px;border:1.5px solid var(--g200);background:#fff;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.78rem;font-weight:500;color:var(--g500);transition:all .15s;text-align:center}
+.sb:hover:not(.active){border-color:var(--gm);color:var(--gm)}
+.sb.active{background:var(--gp);border-color:var(--gp);color:#fff;font-weight:600}
+.sb.mb.active{background:var(--gm);border-color:var(--gm)}
+
+/* FIELDS */
+.f{margin-bottom:10px}.f:last-child{margin-bottom:0}
+.f label{display:block;font-size:.67rem;font-weight:700;color:var(--g500);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.f label .h{font-weight:400;color:var(--g300);text-transform:none;font-size:.65rem}
+.ir{display:flex;align-items:center;border:1.5px solid var(--g200);border-radius:var(--rads);overflow:hidden;transition:border-color .15s;background:#fff}
+.ir:focus-within{border-color:var(--gm);box-shadow:0 0 0 3px rgba(30,92,53,.08)}
+.ir.gold{border-color:var(--gold);border-width:2px}
+.ir.gold:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,168,32,.15)}
+.ir input[type="number"]{flex:1;border:none;outline:none;padding:7px 10px;font-family:'Outfit',sans-serif;font-size:.86rem;font-weight:500;color:var(--g900);background:transparent;-moz-appearance:textfield}
+.ir input::-webkit-outer-spin-button,.ir input::-webkit-inner-spin-button{-webkit-appearance:none}
+.iu{padding:0 9px;font-size:.7rem;font-weight:500;color:var(--g500);background:var(--g50);border-left:1.5px solid var(--g200);display:flex;align-items:center;white-space:nowrap;height:100%}
+input[type="range"]{width:100%;accent-color:var(--gm);margin-top:4px;cursor:pointer}
+.rl{display:flex;justify-content:space-between;font-size:.63rem;color:var(--g300);margin-top:0}
+select{width:100%;border:1.5px solid var(--g200);border-radius:var(--rads);padding:7px 10px;font-family:'Outfit',sans-serif;font-size:.86rem;font-weight:500;color:var(--g900);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;outline:none;cursor:pointer;appearance:none;transition:border-color .15s}
+select:focus{border-color:var(--gm)}
+
+/* SECTION LABEL */
+.sec{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--gm);padding:9px 0 4px;border-top:1px solid var(--g100);margin-top:8px}
+.sec:first-child{border-top:none;margin-top:0;padding-top:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* TOGGLE ACCORDION */
+.toggle-btn{width:100%;background:var(--g50);border:none;padding:9px 16px;text-align:left;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.78rem;font-weight:600;color:var(--g700);display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--g100);transition:background .15s;letter-spacing:.01em}
+.toggle-btn:hover{background:var(--g100)}
+.toggle-btn .chev{font-size:10px;color:var(--g500);transition:transform .2s}
+.toggle-btn.open .chev{transform:rotate(180deg)}
+.toggle-body{display:none;padding:12px 16px;background:var(--g50);border-top:1px solid var(--g100)}
+.toggle-body.open{display:block}
+.deg-note{background:var(--gpa);border-radius:6px;padding:7px 10px;font-size:.72rem;color:var(--gp);margin-top:4px}
+
+/* MIN PRICE HINT */
+.mph{background:var(--gpa);border:1px solid var(--gl);border-radius:8px;padding:8px 11px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mph-l{font-size:.7rem;color:var(--gp);font-weight:500}
+.mph-v{font-family:'DM Mono',monospace;font-size:.9rem;font-weight:700;color:var(--gp);white-space:nowrap}
+.mph-s{font-size:.63rem;color:var(--gm);margin-top:1px}
+
+/* CV TABLE */
+.cvt{width:100%;border-collapse:collapse;font-size:.68rem;margin-top:5px;overflow:hidden;border-radius:7px}
+.cvt th{background:var(--gp);color:#fff;padding:4px 6px;text-align:center;font-weight:600;font-size:.63rem}
+.cvt td{padding:3px 6px;text-align:center;border:1px solid var(--g100);font-family:'DM Mono',monospace;font-size:.68rem}
+.cvt tr.cva td{background:var(--gpa);font-weight:700;color:var(--gp)}
+.cvt td:first-child{text-align:left;font-family:'Outfit',sans-serif;color:var(--g500);font-size:.65rem}
+
+.hidden{display:none!important}
+.ib{background:var(--gpa);border-left:3px solid var(--gm);border-radius:0 6px 6px 0;padding:6px 10px;font-size:.7rem;color:var(--gp);margin-top:6px;line-height:1.4}
+.ib.gray{background:var(--g100);border-color:var(--g300);color:var(--g500)}
+.rbadge{display:inline-flex;align-items:center;gap:3px;background:var(--gpa);color:var(--gp);border-radius:999px;padding:2px 8px;font-size:.65rem;font-weight:600}
+.nobadge{display:inline-flex;align-items:center;gap:3px;background:var(--g100);color:var(--g500);border-radius:999px;padding:2px 8px;font-size:.65rem;font-weight:500}
+
+/* PRICE BLOCK */
+.pb{background:linear-gradient(135deg,var(--gp),var(--gm));border-radius:var(--rad);padding:14px 16px;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pb-col{}
+.pb-lbl{font-size:.63rem;opacity:.75;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+.pb-val{font-size:1.9rem;font-weight:700;letter-spacing:-.04em;line-height:1}
+.pb-sub{font-size:.7rem;opacity:.7;margin-top:1px}
+.pb-div{width:1px;background:rgba(255,255,255,.2);align-self:stretch}
+.pb-sm .pb-val{font-size:1.2rem;opacity:.88}
+
+/* TRI KPI (simple) */
+.kpi.tri{background:linear-gradient(135deg,var(--gpa),#fff);border:1px solid var(--gl)}
+
+/* KPI */
+.kg{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+.kpi{background:var(--gpa);border-radius:9px;padding:10px 12px}
+.kpi.gold{background:var(--goldp)}
+.kpi.warn{background:#fff7ed}
+.kpi.blue{background:#eff6ff}
+.kl{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gm);margin-bottom:2px}
+.kpi.gold .kl{color:#c48d1a}
+.kpi.warn .kl{color:#c2660a}
+.kpi.blue .kl{color:#1d4ed8}
+.kv{font-size:1.35rem;font-weight:700;color:var(--gp);letter-spacing:-.03em;line-height:1}
+.kpi.gold .kv{color:#b07b10}
+.kpi.warn .kv{color:#c2660a}
+.kpi.blue .kv{color:#1d4ed8}
+.ks{font-size:.62rem;color:var(--g500);margin-top:2px}
+
+/* CF SUMMARY STRIP */
+.cf-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.cfs{background:var(--g50);border-radius:8px;padding:8px 10px;text-align:center}
+.cfs-l{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--g500);margin-bottom:2px}
+.cfs-v{font-size:1rem;font-weight:700;color:var(--g900);font-family:'DM Mono',monospace}
+.cfs-v.pos{color:var(--gp)}
+.cfs-v.warn{color:var(--orange)}
+.cfs-s{font-size:.6rem;color:var(--g500);margin-top:1px}
+
+/* SAVINGS */
+.sbar{background:var(--g50);border-radius:9px;padding:10px 12px}
+.sr{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;padding:4px 0}
+.sl{color:var(--g500)}
+.sv{font-weight:600;font-family:'DM Mono',monospace;font-size:.8rem}
+.sv.pos{color:var(--gp)}.sv.neg{color:var(--red)}
+.ss{height:1px;background:var(--g200)}
+
+/* TABS */
+.tabs{display:flex;border-bottom:2px solid var(--g100);margin-bottom:10px;gap:1px}
+.tab{padding:6px 11px;font-size:.74rem;font-weight:500;color:var(--g500);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap}
+.tab.active{color:var(--gp);border-bottom-color:var(--gp);font-weight:600}
+.tab:hover:not(.active){color:var(--g700)}
+.tp{display:none}.tp.active{display:block}
+.cw{position:relative;height:230px}
+
+/* ANNUEL TABLE */
+.at{width:100%;border-collapse:collapse;font-size:.7rem}
+.at th{text-align:right;padding:4px 6px;color:var(--g500);font-weight:600;font-size:.61rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--g100);white-space:nowrap}
+.at th:first-child,.at td:first-child{text-align:left}
+.at td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--g50);font-family:'DM Mono',monospace;font-size:.68rem}
+.at td:first-child{font-family:'Outfit',sans-serif;font-weight:500;color:var(--g700);font-size:.7rem}
+.at tr:hover td{background:var(--gpa)}
+.at tr.tw td{background:#fff7ed}
+.at tr.tpb td{background:#fdf5e0}
+.at tfoot td{font-weight:700;background:var(--g50);border-top:2px solid var(--g200);font-size:.7rem}
+.at tfoot tr:last-child td{background:var(--gpa);color:var(--gp)}
+.pos{color:var(--gp)}.neg{color:var(--red)}
+
+/* DETAIL GRID */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.dr{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--g100)}
+.dr:last-child{border-bottom:none}
+.dl{font-size:.74rem;color:var(--g500)}
+.dv{font-size:.76rem;font-weight:600;color:var(--g900);font-family:'DM Mono',monospace}
+
+/* ALERT */
+.al{background:#fef2c0;border:1px solid var(--gold);border-radius:8px;padding:7px 11px;font-size:.72rem;color:#92620a;display:flex;align-items:flex-start;gap:6px;margin-bottom:11px}
+.al.err{background:#fee2e2;border-color:var(--red);color:#991b1b}
+.al.ok{background:var(--gpa);border-color:var(--gl);color:var(--gp)}
+
+/* NPV SUMMARY BOX */
+.npv-box{background:linear-gradient(135deg,var(--gpa),#fff);border:1px solid var(--gl);border-radius:9px;padding:11px 14px;margin-top:10px}
+.npv-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gm);margin-bottom:8px}
+.npv-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.npv-item{text-align:center}
+.npv-label{font-size:.62rem;color:var(--g500);margin-bottom:2px}
+.npv-val{font-size:.95rem;font-weight:700;font-family:'DM Mono',monospace;color:var(--gp)}
+.npv-val.gold{color:#b07b10}
+.npv-wacc{font-size:.65rem;color:var(--g500);margin-top:6px;text-align:center;padding-top:6px;border-top:1px solid var(--g200)}
+
+footer{text-align:center;padding:14px;font-size:.66rem;color:var(--g300)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hi">
+    <div class="lb">
+      <div class="li">☀️</div>
+      <div class="lt">
+        <h1>We Green Invest · Simulateur Tiers-Investissement PV</h1>
+        <p>Outil interne — confidentiel · Inflation énergie client : 2 %/an fixe · Dégradation : 1 % an 1, puis 0,42 %/an</p>
+      </div>
+    </div>
+    <div class="hbadge">🔒 Usage interne WGI</div>
+  </div>
+</header>
+
+<main>
+<!-- ══════════════ LEFT COLUMN ══════════════ -->
+<div>
+
+  <!-- RÉGION + MODÈLE -->
+  <div class="card">
+    <div class="ch"><div class="ico">🗺️</div><h2>Région & Modèle</h2></div>
+    <div class="cb">
+      <div class="f">
+        <label>Région</label>
+        <div class="sg" id="rg">
+          <button class="sb active" data-val="bruxelles">🏙️ Bruxelles</button>
+          <button class="sb" data-val="flandre">🌾 Flandre</button>
+          <button class="sb" data-val="wallonie">🏔️ Wallonie</button>
+        </div>
+      </div>
+      <div class="f" style="margin-top:10px">
+        <label>Modèle de vente</label>
+        <div class="sg" id="mg">
+          <button class="sb mb active" data-val="production">⚡ 100% Production</button>
+          <button class="sb mb" data-val="autoconso">🏠 Auto-consommation</button>
+        </div>
+      </div>
+      <div class="ib" id="model-info">
+        <strong>100% Production :</strong> WGI facture l'intégralité de l'énergie produite au client à un prix fixe €/MWh.
+      </div>
+    </div>
+  </div>
+
+  <!-- PARAMÈTRES PROJET -->
+  <div class="card">
+    <div class="ch"><div class="ico">🏗️</div><h2>Paramètres du projet</h2></div>
+    <div class="cb">
+
+      <div class="sec">Installation</div>
+      <div class="g2">
+        <div class="f">
+          <label>Puissance crête</label>
+          <div class="ir"><input type="number" id="inp-kwc" value="59.52" min="2" max="10000" step="0.5"/><div class="iu">kWc</div></div>
+          <input type="range" id="rng-kwc" min="2" max="500" step="0.5" value="59.52"/>
+          <div class="rl"><span>2 kWc</span><span>500 kWc</span></div>
+        </div>
+        <div>
+          <div class="f">
+            <label>Prix installation</label>
+            <div class="ir"><input type="number" id="h-prix-install" value="0.63" step="0.01" min="0.1" max="3"/><div class="iu">€/Wc</div></div>
+          </div>
+          <div class="f">
+            <label>Facteur de production</label>
+            <div class="ir"><input type="number" id="h-fact-prod" value="0.82" step="0.01" min="0.5" max="1.5"/><div class="iu">kWh/Wc/an</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">Client</div>
+      <div class="g2">
+        <div class="f">
+          <label>Prix électricité actuel</label>
+          <div class="ir"><input type="number" id="inp-prix-marche" value="190" min="50" max="500" step="1"/><div class="iu">€/MWh</div></div>
+          <input type="range" id="rng-prix" min="60" max="400" step="1" value="190"/>
+          <div class="rl"><span>60</span><span>400 €/MWh</span></div>
+        </div>
+        <div class="f">
+          <label>Durée du contrat</label>
+          <select id="inp-duree">
+            <option value="10">10 ans</option>
+            <option value="15">15 ans</option>
+            <option value="20">20 ans</option>
+            <option value="25" selected>25 ans</option>
+            <option value="30">30 ans</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- AUTO-CONSO -->
+      <div id="autoconso-fields" class="hidden">
+        <div class="sec">Auto-consommation</div>
+        <div class="g2">
+          <div class="f">
+            <label>Consommation client</label>
+            <div class="ir"><input type="number" id="inp-conso" value="50000" min="1000" max="5000000" step="500"/><div class="iu">kWh/an</div></div>
+          </div>
+          <div class="f">
+            <label>Taux d'autoconso.</label>
+            <div class="ir"><input type="number" id="inp-taux-ac" value="70" min="1" max="100" step="1"/><div class="iu">%</div></div>
+            <input type="range" id="rng-taux-ac" min="10" max="100" step="1" value="70"/>
+            <div class="rl"><span>10%</span><span>100%</span></div>
+          </div>
+        </div>
+        <div class="f">
+          <label>Prix rachat injection <span class="h">(énergie non auto-consommée)</span></label>
+          <div class="ir"><input type="number" id="inp-prix-injection" value="50" min="0" max="300" step="1"/><div class="iu">€/MWh</div></div>
+        </div>
+      </div>
+
+      <!-- PRIX REDEVANCE -->
+      <div class="sec">Prix de la redevance</div>
+      <div class="f">
+        <label>💶 Prix redevance — valeur commerciale <span class="h">(saisie manuelle)</span></label>
+        <div class="ir gold"><input type="number" id="inp-prix-red" value="100" min="0" max="1000" step="0.5"/><div class="iu">€/MWh HTVA</div></div>
+      </div>
+      <div class="mph">
+        <div>
+          <div class="mph-l">⚡ Redevance minimale calculée</div>
+          <div class="mph-s">CF ≥ 0 toutes les années — pire année = 0</div>
+        </div>
+        <div style="text-align:right">
+          <div class="mph-v" id="res-prix-min">— €/MWh</div>
+          <div class="mph-s" id="res-prix-min-tvac" style="color:var(--g500)">— €/MWh TVAC</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CERTIFICATS VERTS -->
+  <div class="card">
+    <div class="ch">
+      <div class="ico">🟩</div>
+      <h2>Certificats Verts &nbsp;<span class="rbadge" id="cv-rbadge">Bruxelles</span></h2>
+    </div>
+    <div class="cb" id="cv-active-block">
+      <div class="g2">
+        <div class="f">
+          <label>Taux d'octroi <span class="h">(auto)</span></label>
+          <div class="ir"><input type="number" id="h-coeff-cv" value="0.559" min="0" max="5" step="0.001"/><div class="iu">CV/MWh</div></div>
+        </div>
+        <div class="f">
+          <label>Durée des CV</label>
+          <div class="ir"><input type="number" value="10" disabled/><div class="iu">ans (fixe)</div></div>
+        </div>
+        <div class="f">
+          <label>Prix CV — Années 1–5</label>
+          <div class="ir"><input type="number" id="h-val-cv1" value="80" min="0" max="300" step="1"/><div class="iu">€/CV</div></div>
+        </div>
+        <div class="f">
+          <label>Prix CV — Années 6–10</label>
+          <div class="ir"><input type="number" id="h-val-cv2" value="65" min="0" max="300" step="1"/><div class="iu">€/CV</div></div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--g500);margin-bottom:3px">Taux Bruxelles · àpd 1er Avril 2026</div>
+        <table class="cvt" id="cvt">
+          <thead><tr><th></th><th>≤5kWc</th><th>]5–36[</th><th>]36–100[</th><th>]100–250[</th><th>&gt;250</th></tr></thead>
+          <tbody><tr id="cvr"><td>CV/MWh</td><td>2,055</td><td>1,739</td><td>0,559</td><td>0</td><td>0</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="cb" id="cv-inactive-block" style="display:none">
+      <span class="nobadge">❌ Aucun CV en <span id="cv-rname">Flandre</span></span>
+      <div class="ib gray" style="margin-top:7px">Pas de certificats verts dans cette région.</div>
+    </div>
+  </div>
+
+  <!-- HYPOTHÈSES FINANCEMENT (toggle) -->
+  <div class="card">
+    <div class="ch"><div class="ico">⚙️</div><h2>Hypothèses de financement</h2></div>
+    <button class="toggle-btn" id="fin-toggle">
+      <span>🔧 Paramètres par défaut WGI — cliquer pour modifier</span>
+      <span class="chev">▼</span>
+    </button>
+    <div class="toggle-body" id="fin-body">
+      <div class="g2">
+        <div class="f">
+          <label>% Financement bancaire</label>
+          <div class="ir"><input type="number" id="h-pct-banque" value="80" step="1" min="0" max="100"/><div class="iu">%</div></div>
+        </div>
+        <div class="f">
+          <label>% Fonds propres</label>
+          <div class="ir"><input type="number" id="h-fp-disp" value="20" disabled/><div class="iu">%</div></div>
+        </div>
+        <div class="f">
+          <label>Taux intérêt bancaire</label>
+          <div class="ir"><input type="number" id="h-taux-banque" value="4.2" step="0.1" min="0" max="20"/><div class="iu">%/an</div></div>
+        </div>
+        <div class="f">
+          <label>Durée prêt bancaire</label>
+          <div class="ir"><input type="number" id="h-duree-banque" value="9" step="1" min="1" max="20"/><div class="iu">ans</div></div>
+        </div>
+        <div class="f">
+          <label>Taux intérêt invest.</label>
+          <div class="ir"><input type="number" id="h-taux-invest" value="7.5" step="0.1" min="0" max="20"/><div class="iu">%/an</div></div>
+        </div>
+        <div class="f">
+          <label>Durée prêt invest.</label>
+          <div class="ir"><input type="number" id="h-duree-invest" value="8" step="1" min="1" max="15"/><div class="iu">ans</div></div>
+        </div>
+      </div>
+      <div class="g2" style="margin-top:8px">
+        <div class="f">
+          <label>TVA applicable</label>
+          <select id="h-tva">
+            <option value="0">0 %</option>
+            <option value="6">6 %</option>
+            <option value="21" selected>21 %</option>
+          </select>
+        </div>
+        <div></div>
+      </div>
+      <div class="deg-note">
+        📉 Dégradation panneaux : <strong>1% an 1</strong>, puis <strong>0,42%/an</strong> — paramètre fixe WGI.
+      </div>
+    </div>
+  </div>
+
+</div><!-- end left -->
+
+<!-- ══════════════ RIGHT COLUMN ══════════════ -->
+<div>
+
+  <div id="al-box" class="al hidden"><span id="al-msg"></span></div>
+
+  <!-- PRIX BLOCK -->
+  <div class="pb">
+    <div class="pb-col">
+      <div class="pb-lbl" id="pb-label">Prix redevance choisi</div>
+      <div class="pb-val" id="res-prix-htva">—</div>
+      <div class="pb-sub">€/MWh HTVA &nbsp;·&nbsp; <span id="res-ceur">—</span> c€/kWh</div>
+    </div>
+    <div class="pb-div"></div>
+    <div class="pb-col pb-sm">
+      <div class="pb-lbl">TVAC (<span id="tva-p">21</span>%)</div>
+      <div class="pb-val" id="res-prix-tvac">—</div>
+      <div class="pb-sub">€/MWh</div>
+    </div>
+    <div class="pb-div"></div>
+    <div class="pb-col pb-sm">
+      <div class="pb-lbl">Remise vs marché</div>
+      <div class="pb-val" style="color:var(--goldl)" id="res-remise">—</div>
+      <div class="pb-sub">% moins cher</div>
+    </div>
+    <div class="pb-div"></div>
+    <div class="pb-col pb-sm">
+      <div class="pb-lbl">Marge / min.</div>
+      <div class="pb-val" style="color:var(--goldl)" id="res-marge">—</div>
+      <div class="pb-sub">€/MWh au-dessus min.</div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kg">
+    <div class="kpi tri"><div class="kl">TRI (IRR)</div><div class="kv" id="res-tri" style="color:var(--gp)">—</div><div class="ks">Taux de rentabilité interne</div></div>
+    <div class="kpi gold"><div class="kl">Payback (ROI CAPEX)</div><div class="kv" id="res-roi">—</div><div class="ks">CAPEX ÷ revenus moy. (redev. + CV)</div></div>
+    <div class="kpi blue"><div class="kl">Rendement moyen / CAPEX</div><div class="kv" id="res-yield">—</div><div class="ks">CF moyen ÷ coût total</div></div>
+    <div class="kpi warn"><div class="kl">CF pire année</div><div class="kv" id="res-cf-worst">—</div><div class="ks" id="res-cf-worst-yr">Année la plus défavorable</div></div>
+  </div>
+
+  <!-- ÉCONOMIE CLIENT -->
+  <div class="card">
+    <div class="ch"><div class="ico">💰</div><h2>Économie client estimée</h2></div>
+    <div class="cb">
+      <div class="sbar">
+        <div class="sr"><span class="sl" id="sl-grid">Facture actuelle — énergie PV (an 1)</span><span class="sv neg" id="s-grid">—</span></div>
+        <div class="ss"></div>
+        <div class="sr"><span class="sl" id="sl-wge">Facture WGI (an 1)</span><span class="sv pos" id="s-wge">—</span></div>
+        <div class="ss"></div>
+        <div class="sr" style="padding:4px 0"><span class="sl" style="font-weight:600;color:#1e5c35">Économie année 1</span><span class="sv pos" style="font-size:.88rem" id="s-y1">—</span></div>
+        <div class="ss"></div>
+        <div class="sr"><span class="sl" style="font-weight:600;color:#1e5c35">Économie cumulée</span><span class="sv pos" style="font-size:.88rem" id="s-total">—</span></div>
+        <div class="sr"><span class="sl">Bénéfice annuel moyen</span><span class="sv pos" id="s-moy">—</span></div>
+        <div id="s-inj-row" class="hidden">
+          <div class="ss"></div>
+          <div class="sr"><span class="sl">Revenus injection WGI (an 1)</span><span class="sv pos" id="s-inj">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYSE DÉTAILLÉE -->
+  <div class="card">
+    <div class="ch"><div class="ico">📊</div><h2>Analyse détaillée</h2></div>
+    <div class="cb" style="padding-top:8px">
+      <div class="tabs">
+        <div class="tab active" data-tab="twge">Cash flows WGI</div>
+        <div class="tab" data-tab="tannuel">Rendement annuel WGI</div>
+        <div class="tab" data-tab="tclient">Économie client</div>
+      </div>
+
+      <!-- TAB: CASH FLOWS WGI -->
+      <div class="tp active" id="tab-twge">
+        <div class="cf-strip" id="cf-strip" style="grid-template-columns:repeat(5,1fr)">
+          <div class="cfs" style="background:#fee2e2"><div class="cfs-l" style="color:#991b1b">CAPEX Total</div><div class="cfs-v" style="color:#dc2626" id="cf-capex">—</div><div class="cfs-s">Coût installation</div></div>
+          <div class="cfs"><div class="cfs-l">CF Année 1</div><div class="cfs-v pos" id="cf-y1">—</div><div class="cfs-s">€</div></div>
+          <div class="cfs"><div class="cfs-l">CF Moyen / an</div><div class="cfs-v pos" id="cf-moy">—</div><div class="cfs-s">€/an</div></div>
+          <div class="cfs"><div class="cfs-l">CF Total</div><div class="cfs-v pos" id="cf-tot">—</div><div class="cfs-s">sur contrat</div></div>
+          <div class="cfs"><div class="cfs-l">Rendement / an</div><div class="cfs-v warn" id="cf-yield-strip">—</div><div class="cfs-s">CF moy ÷ CAPEX</div></div>
+        </div>
+        <div class="cw"><canvas id="chart-wge"></canvas></div>
+      </div>
+
+      <!-- TAB: RENDEMENT ANNUEL WGI -->
+      <div class="tp" id="tab-tannuel">
+        <div style="overflow-x:auto;max-height:300px;overflow-y:auto">
+          <table class="at">
+            <thead><tr>
+              <th>Année</th>
+              <th>CV (€)</th>
+              <th>Redevance (€)</th>
+              <th id="th-inj" style="display:none">Injection (€)</th>
+              <th>Annuités (€)</th>
+              <th>CF net (€)</th>
+              <th>Rend. CAPEX (%)</th>
+              <th>CF cumulé (€)</th>
+            </tr></thead>
+            <tbody id="cf-tbody"></tbody>
+            <tfoot id="cf-tfoot"></tfoot>
+          </table>
+        </div>
+        <div class="npv-box" id="npv-box">
+          <div class="npv-title">📈 Synthèse de valeur — Rendement WGI</div>
+          <div class="npv-grid">
+            <div class="npv-item">
+              <div class="npv-label">CF total non actualisé</div>
+              <div class="npv-val" id="npv-cf">—</div>
+            </div>
+            <div class="npv-item">
+              <div class="npv-label">Valeur Actuelle Nette (VAN)</div>
+              <div class="npv-val gold" id="npv-van">—</div>
+            </div>
+            <div class="npv-item">
+              <div class="npv-label">Indice de profitabilité</div>
+              <div class="npv-val" id="npv-ip">—</div>
+            </div>
+          </div>
+          <div class="npv-wacc">Taux d'actualisation (WACC) : <strong>5,0 %</strong> · VAN = Σ CF/(1,05)ⁿ − Coût total installation · ROI & rendement sur CAPEX total</div>
+        </div>
+      </div>
+
+      <!-- TAB: ÉCONOMIE CLIENT -->
+      <div class="tp" id="tab-tclient">
+        <div class="cw"><canvas id="chart-client"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end right -->
+</main>
+<footer>We Green Invest · Simulateur interne v6.0 · Inflation énergie client : 2%/an · Dégradation : 1% an 1 puis 0,42%/an · Payback = CAPEX ÷ revenus annuels moyens (redevance + CV) · WACC synthèse : 5%</footer>
+
+<script>
+const WACC_SYNTH = 0.05;
+const INFLATION = 0.02;
+const DEG_Y1 = 0.01;
+const DEG_REST = 0.0042;
+
+// TRI targets removed — TRI displayed as-is
+
+let region='bruxelles', model='production';
+let chartWGE=null, chartClient=null;
+
+const CV_RATES=[{max:5,r:2.055},{max:36,r:1.739},{max:100,r:.559},{max:250,r:0},{max:Infinity,r:0}];
+function getCVRate(k){for(const x of CV_RATES)if(k<=x.max)return x.r;return 0;}
+function hlCV(k){
+  const rows=document.querySelectorAll('#cvt tbody tr');
+  rows.forEach(r=>r.classList.remove('cva'));
+  const i=CV_RATES.findIndex(x=>k<=x.max);
+  if(rows[i]) rows[i].classList.add('cva');
+}
+
+const fmt=(v,d=0)=>(v==null||isNaN(v))?'—':v.toLocaleString('fr-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fE=(v,d=0)=>fmt(v,d)+' €';
+const fP=(v,d=1)=>fmt(v*100,d)+' %';
+const el=id=>document.getElementById(id);
+
+function pmt(r,n,pv){return r===0?pv/n:pv*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);}
+
+function irr(equity,cfs){
+  const f=r=>{let s=-equity;cfs.forEach((c,i)=>s+=c/Math.pow(1+r,i+1));return s;};
+  if(f(50)<=0) return null;
+  let lo=-0.99,hi=50;
+  for(let i=0;i<300;i++){const m=(lo+hi)/2;f(m)>0?hi=m:lo=m;if(hi-lo<1e-8)break;}
+  return (lo+hi)/2;
+}
+
+// Production in year n: cumulative degradation
+function prodN(base, n){
+  const cumDeg = DEG_Y1 + (n-1)*DEG_REST;
+  return base * Math.max(1 - cumDeg, 0.70);
+}
+
+function build(prixManuel){
+  const kwc=parseFloat(el('inp-kwc').value)||0;
+  const prixM=parseFloat(el('inp-prix-marche').value)||190;
+  const duree=parseInt(el('inp-duree').value)||25;
+  const prixInst=parseFloat(el('h-prix-install').value)||0.63;
+  const factProd=parseFloat(el('h-fact-prod').value)||0.82;
+  const pctB=(parseFloat(el('h-pct-banque').value)||80)/100;
+  const tB=(parseFloat(el('h-taux-banque').value)||4.2)/100;
+  const dB=parseInt(el('h-duree-banque').value)||9;
+  const tI=(parseFloat(el('h-taux-invest').value)||7.5)/100;
+  const dI=parseInt(el('h-duree-invest').value)||8;
+  const tva=parseFloat(el('h-tva').value)/100||0.21;
+  const hasCv=(region==='bruxelles');
+  const coeffCV=hasCv?(parseFloat(el('h-coeff-cv').value)||0):0;
+  const vCV1=parseFloat(el('h-val-cv1').value)||80;
+  const vCV2=parseFloat(el('h-val-cv2').value)||65;
+  const isAC=(model==='autoconso');
+  const tAC=isAC?Math.min((parseFloat(el('inp-taux-ac').value)||70)/100,1):1;
+  const pInj=isAC?(parseFloat(el('inp-prix-injection').value)||50):0;
+
+  if(kwc<=0) return null;
+
+  const inst=kwc*1000*prixInst;
+  const fp=inst*(1-pctB);
+  const emp=inst*pctB;
+  const base_mwh=kwc*1000*factProd/1000;
+
+  const anB=emp>0?pmt(tB,dB,emp):0;
+  const anI=fp>0?pmt(tI,dI,fp):0;
+
+  const cvP=n=>n<=5?vCV1:(n<=10?vCV2:0);
+  const pN=n=>prodN(base_mwh,n);
+  const autoN=n=>isAC?pN(n)*tAC:pN(n);
+  const injN=n=>isAC?pN(n)*(1-tAC):0;
+  const cvRevN=n=>hasCv?pN(n)*coeffCV*cvP(n):0;
+  const fixN=n=>injN(n)*pInj+cvRevN(n);
+  const annN=n=>(n<=dB?anB:0)+(n<=dI?anI:0);
+
+  // Min price: max over n of (annN - fixN) / autoN
+  let pMin=0, pMinYr=1;
+  for(let n=1;n<=duree;n++){
+    const a=autoN(n);
+    if(a<=0) continue;
+    const needed=(annN(n)-fixN(n))/a;
+    if(needed>pMin){pMin=needed;pMinYr=n;}
+  }
+  pMin=Math.max(pMin,0);
+
+  const prix=prixManuel!=null?prixManuel:pMin;
+
+  const cfs=[],cfcum=[],rcvs=[],reds=[],injs=[],anns=[],savs=[],savcum=[];
+  let cum=0,scum=0,wCF=Infinity,wYr=1;
+  for(let n=1;n<=duree;n++){
+    const rc=cvRevN(n);
+    const re=prix*autoN(n);
+    const ij=injN(n)*pInj;
+    const an=annN(n);
+    const cf=rc+re+ij-an;
+    cum+=cf;
+    if(cf<wCF){wCF=cf;wYr=n;}
+    cfs.push(cf);cfcum.push(cum);rcvs.push(rc);reds.push(re);injs.push(ij);anns.push(an);
+    const pm=prixM*Math.pow(1+INFLATION,n-1);
+    const eco=autoN(n)*(pm-prix);
+    scum+=eco;savs.push(eco);savcum.push(scum);
+  }
+
+  const IRR=irr(fp,cfs);
+  const cfTotal=cfs.reduce((a,b)=>a+b,0);
+  const cfMoy=cfTotal/duree;
+  const yield_=inst>0?cfMoy/inst:0;   // rendement sur CAPEX total
+
+  // NPV at WACC_SYNTH — on total CAPEX
+  let npv=-inst;
+  cfs.forEach((c,i)=>npv+=c/Math.pow(1+WACC_SYNTH,i+1));
+  const ip=inst>0?(npv+inst)/inst:0;
+
+  // Payback = CAPEX / revenus annuels moyens (redevance + CV)
+  const totalGrossRev = reds.reduce((a,b)=>a+b,0) + rcvs.reduce((a,b)=>a+b,0);
+  const avgGrossRev = totalGrossRev / duree;
+  const pb = avgGrossRev > 0 ? inst / avgGrossRev : null;
+
+  return {
+    kwc,inst,fp,emp,base_mwh,coeffCV,anB,anI,prix,pMin,pMinYr,
+    IRR,pb,cfTotal,cfMoy,yield_,npv,ip,
+    wCF,wYr,cfs,cfcum,rcvs,reds,injs,anns,savs,savcum,tva,duree,
+    hasCv,isAC,tAC,pInj,
+    savY1:savs[0],savTotal:scum,savMoy:scum/duree,
+    remise:prixM>0?1-prix/prixM:0, marge:prix-pMin,
+    fgrid1:autoN(1)*prixM, fwge1:autoN(1)*prix, revInj1:injN(1)*pInj,
+    auto1:autoN(1),inj1:injN(1),cvN1:pN(1)*coeffCV
+  };
+}
+
+function updateUI(){
+  const kwc=parseFloat(el('inp-kwc').value)||0;
+  if(region==='bruxelles'){el('h-coeff-cv').value=getCVRate(kwc);hlCV(kwc);}
+  el('h-fp-disp').value=Math.max(0,100-(parseFloat(el('h-pct-banque').value)||0));
+
+  const mp=parseFloat(el('inp-prix-red').value);
+  const r=build(mp);
+  if(!r) return;
+
+  // Min price
+  el('res-prix-min').textContent=fmt(r.pMin,2)+' €/MWh';
+  el('res-prix-min-tvac').textContent=fmt(r.pMin*(1+r.tva),2)+' €/MWh TVAC';
+
+  // Alert
+  const ab=el('al-box');
+  if(mp<r.pMin-0.05){
+    ab.className='al err';ab.classList.remove('hidden');
+    el('al-msg').textContent=`⚠️ Prix saisi (${fmt(mp,2)} €/MWh) < redevance minimale (${fmt(r.pMin,2)} €/MWh) — cash flows négatifs !`;
+  } else if(r.marge<2){
+    ab.className='al';ab.classList.remove('hidden');
+    el('al-msg').textContent=`ℹ️ Marge très faible (${fmt(r.marge,2)} €/MWh au-dessus du minimum). Peu de sécurité.`;
+  } else {ab.classList.add('hidden');}
+
+  // Price block
+  el('res-prix-htva').textContent=fmt(r.prix,2);
+  el('res-ceur').textContent=fmt(r.prix/10,3);
+  el('res-prix-tvac').textContent=fmt(r.prix*(1+r.tva),2);
+  el('res-remise').textContent=fmt(r.remise*100,1)+'%';
+  el('res-marge').textContent=fmt(r.marge,2);
+  el('tva-p').textContent=fmt(r.tva*100,0);
+
+  // TRI — simple display
+  el('res-tri').textContent=r.IRR!=null?fmt(r.IRR*100,1)+' %':'n/a';
+
+  // KPIs
+  el('res-roi').textContent=r.pb!=null?fmt(r.pb,1)+' ans':'> '+r.duree+' ans';
+  el('res-yield').textContent=fP(r.yield_,1);
+  el('res-cf-worst').textContent=fE(r.wCF,0);
+  el('res-cf-worst-yr').textContent='An '+r.wYr;
+
+  // CF strip
+  el('cf-capex').textContent=fE(r.inst,0);
+  el('cf-y1').textContent=fE(r.cfs[0],0);
+  el('cf-moy').textContent=fE(r.cfMoy,0);
+  el('cf-tot').textContent=fE(r.cfTotal,0);
+  el('cf-yield-strip').textContent=fP(r.yield_,1);
+
+  // Savings
+  el('sl-grid').textContent=r.isAC?'Facture actuelle — autoconso (an 1)':'Facture actuelle — énergie PV (an 1)';
+  el('sl-wge').textContent=r.isAC?'Facture WGI autoconso (an 1)':'Facture WGI (an 1)';
+  el('s-grid').textContent=fE(-r.fgrid1,0);
+  el('s-wge').textContent=fE(-r.fwge1,0);
+  el('s-y1').textContent=fE(r.savY1,0);
+  el('s-total').textContent=fE(r.savTotal,0);
+  el('s-moy').textContent=fE(r.savMoy,0)+'/an';
+  el('s-inj-row').classList.toggle('hidden',!r.isAC);
+  el('s-inj').textContent=fE(r.revInj1,0);
+
+  // CF table
+  const tbody=el('cf-tbody');
+  tbody.innerHTML='';
+  el('th-inj').style.display=r.isAC?'':'none';
+  for(let i=0;i<r.duree;i++){
+    const n=i+1, isW=n===r.wYr, isPB=r.pb!=null&&Math.floor(r.pb)===i;
+    const tr=document.createElement('tr');
+    if(isW) tr.className='tw'; else if(isPB) tr.className='tpb';
+    const yd=r.inst>0?r.cfs[i]/r.inst*100:0;
+    tr.innerHTML=`
+      <td>An ${n}${isW?' 🟠':''}${isPB?' 🟡':''}</td>
+      <td class="pos">${r.hasCv?fmt(r.rcvs[i],0):'—'}</td>
+      <td>${fmt(r.reds[i],0)}</td>
+      ${r.isAC?`<td class="pos">${fmt(r.injs[i],0)}</td>`:''}
+      <td class="neg">${fmt(r.anns[i],0)}</td>
+      <td class="${r.cfs[i]>=0?'pos':'neg'}">${fmt(r.cfs[i],0)}</td>
+      <td class="${yd>=0?'pos':'neg'}">${fmt(yd,1)} %</td>
+      <td class="${r.cfcum[i]>=0?'pos':'neg'}">${fmt(r.cfcum[i],0)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  // Table footer (summary)
+  const tf=el('cf-tfoot');
+  tf.innerHTML=`
+    <tr>
+      <td colspan="${r.isAC?5:4}">Total</td>
+      ${r.hasCv?`<td class="pos">${fmt(r.rcvs.reduce((a,b)=>a+b,0),0)}</td>`:`<td>—</td>`}
+      <td></td>${r.isAC?`<td></td>`:''}
+      <td class="neg">${fmt(r.anns.reduce((a,b)=>a+b,0),0)}</td>
+      <td class="${r.cfTotal>=0?'pos':'neg'}">${fmt(r.cfTotal,0)}</td>
+      <td class="${r.yield_>=0?'pos':'neg'}">${fP(r.yield_,1)} moy</td>
+      <td class="${r.cfcum[r.duree-1]>=0?'pos':'neg'}">${fmt(r.cfcum[r.duree-1],0)}</td>
+    </tr>
+  `;
+
+  // NPV box
+  el('npv-cf').textContent=fE(r.cfTotal,0);
+  el('npv-van').textContent=fE(r.npv,0);
+  el('npv-ip').textContent=fmt(r.ip,2)+'x';
+
+  updateChartWGE(r);
+  updateChartClient(r);
+}
+
+function mkC(cid, datasets, duree){
+  const ctx=el(cid).getContext('2d');
+  const labels=Array.from({length:duree},(_,i)=>`A${i+1}`);
+  return new Chart(ctx,{
+    data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'top',labels:{font:{family:'Outfit',size:9},boxWidth:9,padding:7}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(Math.abs(c.raw),0)} €`}}
+      },
+      scales:{
+        x:{stacked:true,ticks:{font:{family:'DM Mono',size:8},maxTicksLimit:14},grid:{display:false}},
+        y:{stacked:true,ticks:{font:{family:'DM Mono',size:8},callback:v=>fmt(v,0)},title:{display:true,text:'€/an',font:{size:9}}},
+        y2:{position:'right',ticks:{font:{family:'DM Mono',size:8},callback:v=>fmt(v,0)},grid:{drawOnChartArea:false},title:{display:true,text:'Cumulé',font:{size:9}}}
+      }
+    }
+  });
+}
+function updateChartWGE(r){
+  if(chartWGE) chartWGE.destroy();
+  const ds=[];
+  if(r.hasCv) ds.push({type:'bar',label:'CV (€)',data:r.rcvs,backgroundColor:'rgba(61,166,94,.65)',stack:'in',order:2});
+  ds.push({type:'bar',label:'Redevance (€)',data:r.reds,backgroundColor:'rgba(30,92,53,.7)',stack:'in',order:2});
+  if(r.isAC) ds.push({type:'bar',label:'Injection (€)',data:r.injs,backgroundColor:'rgba(37,99,235,.55)',stack:'in',order:2});
+  ds.push({type:'bar',label:'Annuités (€)',data:r.anns.map(v=>-v),backgroundColor:'rgba(220,38,38,.4)',stack:'out',order:2});
+  ds.push({type:'line',label:'CF cumulé (€)',data:r.cfcum,borderColor:'#e8a820',backgroundColor:'rgba(232,168,32,.07)',borderWidth:2,pointRadius:2,fill:true,yAxisID:'y2',order:1});
+  chartWGE=mkC('chart-wge',ds,r.duree);
+}
+function updateChartClient(r){
+  if(chartClient) chartClient.destroy();
+  chartClient=mkC('chart-client',[
+    {type:'bar',label:'Économie annuelle (€)',data:r.savs,backgroundColor:'rgba(30,92,53,.65)',stack:'s',order:2},
+    {type:'line',label:'Économie cumulée (€)',data:r.savcum,borderColor:'#e8a820',backgroundColor:'rgba(232,168,32,.07)',borderWidth:2,pointRadius:2,fill:true,yAxisID:'y2',order:1}
+  ],r.duree);
+}
+
+// Region / model
+function applyRegion(v){
+  region=v;
+  document.querySelectorAll('#rg .sb').forEach(b=>b.classList.toggle('active',b.dataset.val===v));
+  const isBxl=v==='bruxelles';
+  el('cv-active-block').style.display=isBxl?'':'none';
+  el('cv-inactive-block').style.display=isBxl?'none':'';
+  const n={bruxelles:'Bruxelles',flandre:'Flandre',wallonie:'Wallonie'}[v];
+  el('cv-rbadge').textContent=n;el('cv-rname').textContent=n;
+  updateUI();
+}
+function applyModel(v){
+  model=v;
+  document.querySelectorAll('#mg .sb').forEach(b=>b.classList.toggle('active',b.dataset.val===v));
+  el('autoconso-fields').classList.toggle('hidden',v!=='autoconso');
+  el('model-info').innerHTML=v==='autoconso'
+    ?'<strong>Auto-consommation :</strong> WGI facture l\'énergie auto-consommée. L\'injection est valorisée séparément.'
+    :'<strong>100% Production :</strong> WGI facture l\'intégralité de l\'énergie produite au client à un prix fixe €/MWh.';
+  updateUI();
+}
+
+// Listeners
+document.querySelectorAll('#rg .sb').forEach(b=>b.addEventListener('click',()=>applyRegion(b.dataset.val)));
+document.querySelectorAll('#mg .sb').forEach(b=>b.addEventListener('click',()=>applyModel(b.dataset.val)));
+['rng-kwc','inp-kwc'].forEach((id,_,a)=>el(a[0]).addEventListener('input',e=>{el(a[1]).value=e.target.value;updateUI()}));
+el('rng-kwc').addEventListener('input',e=>{el('inp-kwc').value=e.target.value;updateUI()});
+el('inp-kwc').addEventListener('input',e=>{el('rng-kwc').value=e.target.value;updateUI()});
+el('rng-prix').addEventListener('input',e=>{el('inp-prix-marche').value=e.target.value;updateUI()});
+el('inp-prix-marche').addEventListener('input',e=>{el('rng-prix').value=e.target.value;updateUI()});
+el('rng-taux-ac').addEventListener('input',e=>{el('inp-taux-ac').value=e.target.value;updateUI()});
+el('inp-taux-ac').addEventListener('input',e=>{el('rng-taux-ac').value=e.target.value;updateUI()});
+
+document.querySelectorAll('input[type="number"]:not([disabled]), select').forEach(inp=>{
+  if(!['inp-kwc','inp-prix-marche','inp-taux-ac'].includes(inp.id)){
+    inp.addEventListener('input',updateUI);inp.addEventListener('change',updateUI);
+  }
+});
+el('h-pct-banque').addEventListener('input',()=>el('h-fp-disp').value=Math.max(0,100-(parseFloat(el('h-pct-banque').value)||0)));
+
+// Toggle
+el('fin-toggle').addEventListener('click',()=>{
+  el('fin-toggle').classList.toggle('open');
+  el('fin-body').classList.toggle('open');
+});
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    const t=tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tp').forEach(x=>x.classList.remove('active'));
+    tab.classList.add('active');el('tab-'+t).classList.add('active');
+    const r=build(parseFloat(el('inp-prix-red').value));
+    if(r&&t==='twge') updateChartWGE(r);
+    if(r&&t==='tclient') updateChartClient(r);
+  });
+});
+
+// Init
+window.addEventListener('load',()=>{
+  applyRegion('bruxelles');
+  const r0=build(0);
+  if(r0){el('inp-prix-red').value=Math.ceil(r0.pMin*1.12*2)/2;}
+  updateUI();
+});
+</script>
+</body>
+</html>
